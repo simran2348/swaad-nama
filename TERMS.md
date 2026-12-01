@@ -27,11 +27,11 @@ You keep ownership of what you write. By adding a rating, you let the app
 store and show it to other members of the subreddit as part of the app. You
 can edit or delete your ratings at any time.
 
-## Places and maps
+## Places
 
-Place search uses Ola Maps (with OpenStreetMap data through Photon as a
-backup), and maps use CARTO map images. Place names, addresses and locations may be incomplete or wrong;
-check before you rely on them.
+Place names, areas and location links are typed or pasted by members and
+may be incomplete or wrong; check before you rely on them. Location links
+open in the maps app they came from.
 
 ## No guarantees
 

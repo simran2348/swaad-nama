@@ -4,7 +4,6 @@ import type { FoodReview } from './api';
 import {
   foodCategories,
   matchFoodKeys,
-  parseLocation,
   parseStoredJson,
   parseStoredReview,
   rankFoods,
@@ -31,7 +30,8 @@ test('parseStoredReview reads a saved rating', () => {
   const review = parseStoredReview(
     stored({
       budget: '300',
-      location: '{"address":"FC Road","lat":18.5,"lon":73.8}',
+      area: 'FC Road',
+      mapLink: 'https://maps.app.goo.gl/abc',
       postId: 't3_abc',
       commentUrl: 'https://reddit.com/c',
     })
@@ -42,7 +42,8 @@ test('parseStoredReview reads a saved rating', () => {
     title: 'Best misal',
     food: 'Misal Pav',
     place: 'Katakir',
-    location: { address: 'FC Road', lat: 18.5, lon: 73.8 },
+    area: 'FC Road',
+    mapLink: 'https://maps.app.goo.gl/abc',
     rating: 8,
     review: 'Spicy',
     budget: 300,
@@ -71,13 +72,17 @@ test('bad optional fields are left out, not fatal', () => {
   const review = parseStoredReview(
     stored({
       budget: '42',
-      location: '{"address":"x","lat":"north"}',
+      location: '{"address":"x","lat":18.5,"lon":73.8}',
+      mapLink: 'https://example.com/not-a-map',
       vibes: 'not json',
       images: '[1, "https://i.redd.it/b.jpg", null]',
     })
   );
   assert.equal(review?.budget, undefined);
-  assert.equal(review?.location, undefined);
+  assert.equal(review?.mapLink, undefined);
+  assert.equal(review?.area, undefined);
+  // Older ratings' map locations are no longer read.
+  assert.equal('location' in (review ?? {}), false);
   assert.deepEqual(review?.vibes, []);
   assert.deepEqual(review?.images, ['https://i.redd.it/b.jpg']);
 });
@@ -87,20 +92,10 @@ test('postedAt falls back to createdAt', () => {
   assert.equal(parseStoredReview(rest)?.postedAt, 1000);
 });
 
-test('parseStoredJson and parseLocation are forgiving', () => {
+test('parseStoredJson is forgiving', () => {
   assert.equal(parseStoredJson(undefined), undefined);
   assert.equal(parseStoredJson('{oops'), undefined);
   assert.deepEqual(parseStoredJson('[1]'), [1]);
-  assert.equal(parseLocation(null), undefined);
-  assert.equal(
-    parseLocation({ lat: Infinity, lon: 1, address: '' }),
-    undefined
-  );
-  assert.deepEqual(parseLocation({ lat: 1, lon: 2 }), {
-    address: '',
-    lat: 1,
-    lon: 2,
-  });
 });
 
 test('roundAverage keeps one decimal place', () => {

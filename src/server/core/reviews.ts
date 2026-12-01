@@ -1,6 +1,7 @@
 import { redis } from '@devvit/web/server';
 import type { FoodCategory, FoodReview, TopRatedFood } from '../../shared/api';
 import { normalizeName } from '../../shared/food';
+import { countPlace } from './places';
 import {
   foodCategories,
   matchFoodKeys,
@@ -82,7 +83,8 @@ export const saveReview = async (
     title: review.title,
     food: review.food,
     place: review.place,
-    ...(review.location ? { location: JSON.stringify(review.location) } : {}),
+    ...(review.area ? { area: review.area } : {}),
+    ...(review.mapLink ? { mapLink: review.mapLink } : {}),
     rating: String(review.rating),
     scale: '10',
     review: review.review,
@@ -101,6 +103,7 @@ export const saveReview = async (
 
   // Track foods by popularity and keep the first-seen display name.
   await countFood(review.food, 1);
+  await countPlace(review, 1);
   await indexReview(review);
   await countRater(review.username, 1);
   await noteRating(review.username, createdAt);
@@ -138,7 +141,8 @@ export type ReviewEdit = Pick<
   | 'title'
   | 'food'
   | 'place'
-  | 'location'
+  | 'area'
+  | 'mapLink'
   | 'rating'
   | 'review'
   | 'budget'
@@ -154,7 +158,8 @@ export const updateReview = async (
     title: edit.title,
     food: edit.food,
     place: edit.place,
-    ...(edit.location ? { location: JSON.stringify(edit.location) } : {}),
+    ...(edit.area ? { area: edit.area } : {}),
+    ...(edit.mapLink ? { mapLink: edit.mapLink } : {}),
     rating: String(edit.rating),
     scale: '10',
     review: edit.review,
@@ -162,11 +167,17 @@ export const updateReview = async (
     vibes: JSON.stringify(edit.vibes),
     ...(edit.commentUrl ? { commentUrl: edit.commentUrl } : {}),
   });
-  const cleared = [
+  const cleared: string[] = [
     ...(edit.budget ? [] : ['budget']),
-    ...(edit.location ? [] : ['location']),
+    ...(edit.area ? [] : ['area']),
+    ...(edit.mapLink ? [] : ['mapLink']),
+    // The map location older ratings had: dropped on any edit.
+    'location',
   ];
   if (cleared.length) await redis.hDel(keys.review(review.id), cleared);
+  // The place moves to its new name (and picks up a new area or link).
+  await countPlace(review, -1);
+  await countPlace(edit, 1);
   if (normalizeName(edit.food) !== normalizeName(review.food)) {
     await countFood(review.food, -1);
     await countFood(edit.food, 1);
@@ -175,13 +186,19 @@ export const updateReview = async (
   await indexReview({ id: review.id, food: edit.food, rating: edit.rating });
   await recordEvent('rating_edited');
   // Spread without the optional fields, then add the edited ones back if set.
-  const { budget: _oldBudget, location: _oldLocation, ...rest } = review;
-  const { budget, location, ...fields } = edit;
+  const {
+    budget: _oldBudget,
+    area: _oldArea,
+    mapLink: _oldMapLink,
+    ...rest
+  } = review;
+  const { budget, area, mapLink, ...fields } = edit;
   return {
     ...rest,
     ...fields,
     ...(budget ? { budget } : {}),
-    ...(location ? { location } : {}),
+    ...(area ? { area } : {}),
+    ...(mapLink ? { mapLink } : {}),
   };
 };
 
@@ -190,6 +207,7 @@ export const deleteReview = async (review: FoodReview) => {
   await redis.del(keys.review(review.id));
   await redis.zRem(keys.userList(review.username), [review.id]);
   await countFood(review.food, -1);
+  await countPlace(review, -1);
   await unindexReview(review);
   await countRater(review.username, -1);
   await unnoteRating(review.username);

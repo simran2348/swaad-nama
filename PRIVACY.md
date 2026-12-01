@@ -17,13 +17,16 @@ subreddit the app is installed in:
 
 - **Your ratings:** your Reddit username, the post you rated (with its
   photos and date), the dish, the place, your rating, and anything optional
-  you add: a review, budget, tags (vibes) and the place's location
-  (address and map coordinates).
+  you add: the area, a location link you paste, a review, budget and tags
+  (vibes).
+- **Your journal:** the posts you add to it, with the dish names, places
+  (for trips, also the area and a location link if you add them), recipes
+  and notes you type.
 - **Your preferences:** your chosen colour theme and light or dark mode.
 - **Usage counts:** which days you opened the app, the day you first used
   it, and how many ratings you've made. These power the "Recently rated" and
   "Top raters" lists and simple usage statistics that the subreddit's
-  moderators can see in Mod tools.
+  moderators can see in the Admin tab.
   Daily records are kept for about 40 days.
 
 Your ratings, username and avatar are visible to other members of the
@@ -34,20 +37,12 @@ or any data from outside the subreddit.
 
 ## What we send outside Reddit
 
-The app uses three outside services, contacted by the app's server rather
-than your device:
+Nothing. The app uses no outside services: there's no map or place search,
+and everything stays on Reddit.
 
-- **Ola Maps** (api.olamaps.io): when you search for a place, the text you
-  type and the subreddit's map area are sent to find matching places. When
-  you pick a spot on the map, its coordinates are sent to look up the
-  address.
-- **Photon** (photon.komoot.io), an OpenStreetMap search: used to find the
-  subreddit's map area, and for place searches if Ola Maps is unavailable.
-- **CARTO** (basemaps.cartocdn.com): map images are loaded for the area
-  you're viewing.
-
-Your Reddit username and other personal details are never sent to these
-services.
+When you save a rating or a journal entry, what you typed is also posted as
+a Reddit comment from your account on your own post. That comment is
+public on Reddit like any other comment you make, and you can delete it.
 
 ## Analytics
 

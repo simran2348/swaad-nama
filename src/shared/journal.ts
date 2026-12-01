@@ -4,6 +4,7 @@ import type {
   JournalPhoto,
   SaveJournalRequest,
 } from './api';
+import { cleanArea, cleanMapLink } from './placeLink.ts';
 
 export const JOURNAL_LIMITS = {
   dish: 60,
@@ -21,13 +22,15 @@ export const isJournalKind = (value: unknown): value is JournalKind =>
 
 /**
  * What's still missing before a journal entry can be saved, or null when
- * it's ready. Every photo needs its dish; a trip needs its place; a recipe
- * needs the recipe for every photo (for home-made food it's optional).
+ * it's ready. Every photo needs its dish; a trip needs its café / restaurant
+ * (and a location link, if given, must be from a maps app); a recipe needs
+ * the recipe for every photo (for home-made food it's optional).
  */
 export const journalProblem = (
   kind: JournalKind,
   place: string,
-  photos: readonly Pick<JournalPhoto, 'dish' | 'recipe'>[]
+  photos: readonly Pick<JournalPhoto, 'dish' | 'recipe'>[],
+  mapLink = ''
 ): string | null => {
   if (photos.length === 0) return 'This post has nothing to add.';
   if (photos.some((photo) => photo.dish.trim() === '')) {
@@ -36,7 +39,10 @@ export const journalProblem = (
       : 'Add the name of the dish in every photo.';
   }
   if (kind === 'travel' && place.trim() === '') {
-    return 'Add the place you went to.';
+    return 'Add the café or restaurant name.';
+  }
+  if (kind === 'travel' && mapLink.trim() && !cleanMapLink(mapLink)) {
+    return 'The location link must be from a maps app, like Google Maps.';
   }
   if (kind === 'recipe' && photos.some((photo) => photo.recipe.trim() === '')) {
     return photos.length === 1
@@ -97,14 +103,33 @@ export const planJournalEntries = (
       photo.recipe = lead.recipe;
     }
   }
-  const problem = journalProblem(kind, place, photos);
+  const mapLinkInput =
+    kind === 'travel' && typeof request.mapLink === 'string'
+      ? request.mapLink
+      : '';
+  const problem = journalProblem(kind, place, photos, mapLinkInput);
   if (problem) return { ok: false, message: problem };
   const body = String(request.body ?? '')
     .trim()
     .slice(0, JOURNAL_LIMITS.body);
 
   if (kind === 'travel') {
-    return { ok: true, entries: [{ kind, postId, place, body, photos }] };
+    const area = cleanArea(request.area);
+    const mapLink = cleanMapLink(mapLinkInput);
+    return {
+      ok: true,
+      entries: [
+        {
+          kind,
+          postId,
+          place,
+          ...(area ? { area } : {}),
+          ...(mapLink ? { mapLink } : {}),
+          body,
+          photos,
+        },
+      ],
+    };
   }
   if (oneDish) {
     const recipe = photos[0]?.recipe ?? '';

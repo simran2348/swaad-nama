@@ -224,6 +224,27 @@ export const JournalEntryPopup = ({
               <PlateIcon className="h-10 w-10" />
             </span>
           )}
+          {/* Where the trip was: the area and a link to open in maps. */}
+          {trip && (entry.area || entry.mapLink) && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+              {entry.area && (
+                <span className="flex items-center gap-1">
+                  <PinIcon className="h-3.5 w-3.5 shrink-0" />
+                  {entry.area}
+                </span>
+              )}
+              {entry.mapLink && (
+                <button
+                  type="button"
+                  onClick={() => entry.mapLink && navigateTo(entry.mapLink)}
+                  className="flex items-center gap-1 font-bold text-cta cursor-pointer hover:underline"
+                >
+                  <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" />
+                  Open in maps
+                </button>
+              )}
+            </div>
+          )}
           {/* The dish in the photo in view (a trip has one per photo). */}
           {trip && photo && (
             <div className="flex items-baseline justify-between gap-2">

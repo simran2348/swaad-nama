@@ -25,18 +25,6 @@
   --color-cta-tint: color-mix(in srgb, var(--cta) 15%, var(--surface));
 }
 
-/* Height of the bottom nav (NAV_HEIGHT, h-16) plus the phone's safe area;
-   screens drawn under the nav, like the map, keep their controls above it. */
-:root {
-  --above-nav: calc(4rem + env(safe-area-inset-bottom));
-}
-
-/* Lift Leaflet's bottom controls (zoom) above the nav. Plain CSS, since
-   Leaflet's own stylesheet outranks Tailwind's layered utilities. */
-.map-under-nav .leaflet-bottom {
-  bottom: var(--above-nav);
-}
-
 /* Floating panels (menus, dropdowns, sheets) are always solid: the theme's
    surface and field colours are see-through, which is fine for cards on
    the page but unreadable over other content. */
@@ -164,40 +152,6 @@
   .loader-spin {
     animation-name: none;
   }
-}
-
-/* Map pins and labels (MapView), coloured by the palette. */
-.map-pin {
-  display: block;
-  width: 28px;
-  height: 28px;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  background: var(--cta);
-  border: 3px solid #fff;
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.35);
-}
-
-.leaflet-tooltip.map-tooltip {
-  border: 1px solid var(--line);
-  border-radius: 9999px;
-  background: var(--popover);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-weight: 700;
-  padding: 2px 10px;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
-}
-
-/* Leaflet's little arrow under the label, matched to it. */
-.leaflet-tooltip-top.map-tooltip::before {
-  border-top-color: var(--popover);
-}
-
-.leaflet-container {
-  font-family: var(--font-sans);
-  /* The map is always light, so its loading backdrop is too. */
-  background: #f2efe9;
 }
 
 /* Score bars fill from the left (RankedList). */

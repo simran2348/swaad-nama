@@ -1,7 +1,6 @@
-import type { PlaceLocation } from '../../shared/api';
 import { suggestFoods } from '../../shared/food';
 import { BudgetInput } from './BudgetInput';
-import { PlacePicker } from './PlacePicker';
+import { PlaceFields } from './PlaceFields';
 import { RatingInput } from './RatingInput';
 import { VibePicker } from './VibePicker';
 
@@ -9,7 +8,10 @@ export type ReviewDraft = {
   title: string;
   food: string;
   place: string;
-  location: PlaceLocation | undefined;
+  /** Optional, e.g. "FC Road, Pune". */
+  area: string;
+  /** Optional link to the place on a maps app. */
+  mapLink: string;
   rating: number;
   review: string;
   /** Per person, in rupees; 0 = not given. */
@@ -83,15 +85,12 @@ export const ReviewFields = ({
         )}
       </div>
 
-      <div className={labelClass}>
-        Café / restaurant
-        <PlacePicker
-          name={draft.place}
-          location={draft.location}
-          inputClass={inputClass}
-          onChange={(place, location) => onChange({ place, location })}
-        />
-      </div>
+      <PlaceFields
+        place={draft.place}
+        area={draft.area}
+        mapLink={draft.mapLink}
+        onChange={onChange}
+      />
 
       <div className={labelClass}>
         <span>

@@ -38,7 +38,7 @@ test('a trip needs its place and every dish', () => {
   );
   assert.deepEqual(noPlace, {
     ok: false,
-    message: 'Add the place you went to.',
+    message: 'Add the café or restaurant name.',
   });
   const missingPhoto = planJournalEntries(
     { kind: 'travel', place: 'Mumbai', photos: [photo('a', 'Vada pav')] },
@@ -121,4 +121,40 @@ test('one dish in many photos is one entry with the first photo’s recipe', () 
   );
   assert.ok(home.ok);
   assert.equal(home.entries[0]?.kind, 'home');
+});
+
+test('a trip keeps its area and maps link; other links are refused', () => {
+  const trip = planJournalEntries(
+    {
+      kind: 'travel',
+      place: "Britto's",
+      area: '  Baga,   Goa ',
+      mapLink: 'https://maps.app.goo.gl/abc',
+      photos: [photo('a', 'Fish thali')],
+    },
+    'p1',
+    ['a']
+  );
+  assert.ok(trip.ok);
+  assert.equal(trip.entries[0]?.area, 'Baga, Goa');
+  assert.equal(trip.entries[0]?.mapLink, 'https://maps.app.goo.gl/abc');
+  const bad = planJournalEntries(
+    {
+      kind: 'travel',
+      place: "Britto's",
+      mapLink: 'https://example.com',
+      photos: [photo('a', 'Fish thali')],
+    },
+    'p1',
+    ['a']
+  );
+  assert.equal(bad.ok, false);
+  // Optional: none given, none saved.
+  const plain = planJournalEntries(
+    { kind: 'travel', place: "Britto's", photos: [photo('a', 'Fish thali')] },
+    'p1',
+    ['a']
+  );
+  assert.ok(plain.ok);
+  assert.equal('area' in (plain.entries[0] ?? {}), false);
 });

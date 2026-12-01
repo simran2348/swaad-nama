@@ -23,11 +23,7 @@ import type {
   ErrorResponse,
   ImportPostResponse,
   MyPostsResponse,
-  PlaceAtResponse,
-  PlaceLocation,
-  PlaceSearchResponse,
   InitResponse,
-  MapAreaResponse,
   TeamResponse,
   RatersResponse,
   RaterSearchResponse,
@@ -40,6 +36,7 @@ import type {
   SaveModeRequest,
   SaveThemeRequest,
   UserReviewsResponse,
+  PlaceSuggestionsResponse,
 } from '../../shared/api';
 import { canUseApp } from '../../shared/access';
 import { getAppStatus } from '../core/access';
@@ -54,18 +51,15 @@ import {
 import { TEAM_USERNAMES } from '../../shared/team';
 import { isAppMode, isPaletteId } from '../../shared/theme';
 import { cleanVibes, isValidBudget, isValidRating } from '../../shared/food';
+import { cleanArea, cleanMapLink } from '../../shared/placeLink';
+import { canSuggestPlaces, suggestPlaces } from '../../shared/placeSuggest';
 import { journalComments, ratingComment } from '../../shared/comments';
 import { commentAsUser, linkComments } from '../core/userComments';
 import {
-  fetchTile,
-  getMapArea,
   getTrendingPosts,
   getPostDetail,
   importPost,
   listMyPosts,
-  searchPlaces,
-  placeAt,
-  PlaceError,
 } from '../core/external';
 import { postUrl } from '../core/post';
 import {
@@ -74,12 +68,14 @@ import {
   removeJournalEntries,
   saveJournalEntries,
   removeJournalEntryIds,
+  indexJournalPlaces,
 } from '../core/journal';
 import { planJournalEntries } from '../../shared/journal';
 import { getAvatarUrl } from '../core/avatars';
 import { backfillRaters } from '../core/raterBackfill';
 import { deletePosts, resetRatings } from '../core/admin';
 import { getModAccess } from '../core/modAccess';
+import { getPlaces, indexUserPlaces } from '../core/places';
 import {
   getUserMode,
   getUserTheme,
@@ -126,16 +122,6 @@ const withCoverFirst = (images: string[], cover: unknown): string[] =>
 
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : 'Unknown error';
-
-const validLocation = (
-  value: Partial<PlaceLocation> | undefined
-): PlaceLocation | undefined => {
-  if (!value) return undefined;
-  const { address, lat, lon } = value;
-  if (typeof lat !== 'number' || typeof lon !== 'number') return undefined;
-  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return undefined;
-  return { address: String(address ?? '').slice(0, 200), lat, lon };
-};
 
 /** Strips a leading "u/" and resolves the exact casing reviews are keyed by. */
 const resolveUsername = async (input: string): Promise<string | null> => {
@@ -224,6 +210,13 @@ api.get('/init', async (c) => {
       );
       await indexRater(username, myList).catch((err: unknown) =>
         console.error('Index rater error:', err)
+      );
+      // Counts older ratings' places for suggestions (once).
+      await indexUserPlaces(username, myList).catch((err: unknown) =>
+        console.error('Index places error:', err)
+      );
+      await indexJournalPlaces(username).catch((err: unknown) =>
+        console.error('Index journal places error:', err)
       );
       // Counts favourites from before fans were tracked (once).
       await indexFans(username).catch((err: unknown) =>
@@ -383,58 +376,21 @@ api.get('/my-posts', async (c) => {
   }
 });
 
-// The address at a spot picked on the map.
-api.get('/places/reverse', async (c) => {
-  const lat = Number(c.req.query('lat'));
-  const lon = Number(c.req.query('lon'));
-  if (
-    !Number.isFinite(lat) ||
-    !Number.isFinite(lon) ||
-    Math.abs(lat) > 90 ||
-    Math.abs(lon) > 180
-  ) {
-    return c.json<ErrorResponse>(
-      { status: 'error', message: 'Pick a spot on the map.' },
-      400
-    );
+/**
+ * Places other members have rated that match what's typed (3+ letters, at
+ * most 5), for suggestions while rating.
+ */
+api.get('/places/suggest', async (c) => {
+  const typed = (c.req.query('q') ?? '').slice(0, 80);
+  if (!canSuggestPlaces(typed)) {
+    return c.json<PlaceSuggestionsResponse>({ places: [] });
   }
   try {
-    return c.json<PlaceAtResponse>(await placeAt({ lat, lon }));
+    return c.json<PlaceSuggestionsResponse>({
+      places: suggestPlaces(await getPlaces(), typed),
+    });
   } catch (error) {
-    if (error instanceof PlaceError) {
-      return c.json<ErrorResponse>(
-        { status: 'error', message: error.message },
-        400
-      );
-    }
-    console.error('API reverse place error:', error);
-    return c.json<ErrorResponse>(
-      { status: 'error', message: "Couldn't find the address. Try again." },
-      502
-    );
-  }
-});
-
-api.get('/places', async (c) => {
-  const query = c.req.query('q')?.trim() ?? '';
-  if (query.length < 2) {
-    return c.json<PlaceSearchResponse>({ places: [] });
-  }
-  try {
-    // Prefer places in the subreddit's area; search anyway if that fails.
-    const area = await getMapArea().catch(() => null);
-    return c.json<PlaceSearchResponse>(
-      await searchPlaces(
-        query.slice(0, 100),
-        area ? { lat: area.lat, lon: area.lon } : undefined
-      )
-    );
-  } catch (error) {
-    console.error('API place search error:', error);
-    return c.json<ErrorResponse>(
-      { status: 'error', message: errorMessage(error) },
-      502
-    );
+    return failure(c, error, 'place suggestions');
   }
 });
 
@@ -726,27 +682,6 @@ api.get('/trending', async (c) => {
   }
 });
 
-/** Where the map opens for this subreddit (a mod setting). */
-api.get('/map-area', async (c) => {
-  try {
-    return c.json<MapAreaResponse>({ area: await getMapArea() });
-  } catch (error) {
-    console.error('API map area error:', error);
-    return c.json<MapAreaResponse>({ area: null });
-  }
-});
-
-api.get('/tiles/:style/:z/:x/:y', async (c) => {
-  const { style, z, x, y } = c.req.param();
-  try {
-    const tile = await fetchTile(style, z, x, y);
-    return tile ?? c.body(null, 404);
-  } catch (error) {
-    console.error('API tile error:', error);
-    return c.body(null, 502);
-  }
-});
-
 api.get('/categories', async (c) => {
   const input = c.req.query('user')?.trim() ?? '';
   try {
@@ -788,9 +723,19 @@ const readRating = (
   const title = body.title?.trim() || `${food} at ${place}`;
   const rating = Number(body.rating);
   const budget = body.budget === undefined ? undefined : Number(body.budget);
-  const location = validLocation(body.location);
+  const area = cleanArea(body.area);
+  const mapLinkInput =
+    typeof body.mapLink === 'string' ? body.mapLink.trim() : '';
+  const mapLink = cleanMapLink(mapLinkInput);
   if (budget !== undefined && !isValidBudget(budget)) {
     return { ok: false, message: 'Budget is out of range' };
+  }
+  if (mapLinkInput && !mapLink) {
+    return {
+      ok: false,
+      message:
+        'The location link must be a link from a maps app (e.g. Google Maps).',
+    };
   }
   if (!food || !place || !isValidRating(rating)) {
     return {
@@ -812,7 +757,8 @@ const readRating = (
       title,
       food,
       place,
-      ...(location ? { location } : {}),
+      ...(area ? { area } : {}),
+      ...(mapLink ? { mapLink } : {}),
       rating,
       review,
       ...(budget !== undefined ? { budget } : {}),

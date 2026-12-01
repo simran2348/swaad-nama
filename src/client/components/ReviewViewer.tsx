@@ -22,7 +22,8 @@ const toDraft = (review: FoodReview): ReviewDraft => ({
   title: review.title,
   food: review.food,
   place: review.place,
-  location: review.location,
+  area: review.area ?? '',
+  mapLink: review.mapLink ?? '',
   rating: review.rating,
   review: review.review,
   budget: review.budget ?? 0,
@@ -222,11 +223,21 @@ export const ReviewViewer = ({
               {current.place}
             </p>
             <p className="truncate text-xs text-muted">{current.food}</p>
-            {current.location?.address && (
+            {current.area && (
               <p className="mt-1 flex items-start gap-1 text-xs text-muted">
                 <PinIcon className="mt-px h-3.5 w-3.5 shrink-0" />
-                <span className="line-clamp-2">{current.location.address}</span>
+                <span className="line-clamp-2">{current.area}</span>
               </p>
+            )}
+            {current.mapLink && (
+              <button
+                type="button"
+                onClick={() => current.mapLink && navigateTo(current.mapLink)}
+                className="mt-1 flex items-center gap-1 text-xs font-bold text-cta cursor-pointer hover:underline"
+              >
+                <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" />
+                Open in maps
+              </button>
             )}
           </div>
           <div className="shrink-0 text-right">

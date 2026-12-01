@@ -21,7 +21,6 @@ import type {
   SaveFavouriteUserRequest,
   ImportPostResponse,
   InitResponse,
-  MapAreaResponse,
   TeamResponse,
   RatersResponse,
   RaterSearchResponse,
@@ -29,12 +28,11 @@ import type {
   FoodRatersResponse,
   TrendingResponse,
   MyPostsResponse,
-  PlaceAtResponse,
-  PlaceSearchResponse,
   ProfileResponse,
   SaveModeRequest,
   SaveThemeRequest,
   UserReviewsResponse,
+  PlaceSuggestionsResponse,
 } from '../../shared/api';
 
 const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
@@ -135,19 +133,11 @@ export const fetchTeam = () => request<TeamResponse>('/api/team');
 
 export const fetchTrending = () => request<TrendingResponse>('/api/trending');
 
-export const fetchMapArea = () => request<MapAreaResponse>('/api/map-area');
-
-/** The address at a spot picked on the map. */
-export const placeAtSpot = (lat: number, lon: number) =>
-  request<PlaceAtResponse>(
-    `/api/places/reverse?${new URLSearchParams({
-      lat: String(lat),
-      lon: String(lon),
-    })}`
+/** Places others have rated that match what's typed (3+ letters, up to 5). */
+export const suggestPlaces = (query: string) =>
+  request<PlaceSuggestionsResponse>(
+    `/api/places/suggest?${new URLSearchParams({ q: query })}`
   );
-
-export const searchPlaces = (query: string) =>
-  request<PlaceSearchResponse>(`/api/places?q=${encodeURIComponent(query)}`);
 
 /** Your food categories, or `user`'s when given. */
 export const fetchCategories = (user?: string) =>

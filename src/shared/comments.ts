@@ -45,7 +45,15 @@ export const packComments = (sections: readonly string[]): string[] => {
 export const ratingComment = (
   review: Pick<
     FoodReview,
-    'title' | 'food' | 'place' | 'rating' | 'review' | 'budget' | 'vibes'
+    | 'title'
+    | 'food'
+    | 'place'
+    | 'area'
+    | 'mapLink'
+    | 'rating'
+    | 'review'
+    | 'budget'
+    | 'vibes'
   >,
   edited = false
 ): string => {
@@ -58,7 +66,8 @@ export const ratingComment = (
   return [
     `**My SwaadNama rating${edited ? ' (updated)' : ''}: ${review.rating}/10**`,
     `**${review.title}**`,
-    `${review.food} at ${review.place}`,
+    `${review.food} at ${review.place}${review.area ? `, ${review.area}` : ''}`,
+    review.mapLink ? `Location: ${review.mapLink}` : '',
     review.review ? quote(review.review) : '',
     details.join(' · '),
   ]
@@ -73,7 +82,10 @@ export const ratingComment = (
  * recipes spill into more.
  */
 export const journalComments = (
-  entries: readonly Pick<JournalEntry, 'kind' | 'place' | 'body' | 'photos'>[]
+  entries: readonly Pick<
+    JournalEntry,
+    'kind' | 'place' | 'area' | 'mapLink' | 'body' | 'photos'
+  >[]
 ): string[] => {
   const first = entries[0];
   if (!first) return [];
@@ -81,7 +93,10 @@ export const journalComments = (
   const sections = [`**My SwaadNama Journal entry (${kinds.join(', ')})**`];
   for (const entry of entries) {
     if (entry.kind === 'travel') {
-      sections.push(`**Place:** ${entry.place}`);
+      sections.push(
+        `**Place:** ${entry.place}${entry.area ? `, ${entry.area}` : ''}`
+      );
+      if (entry.mapLink) sections.push(`Location: ${entry.mapLink}`);
       sections.push(entry.photos.map((photo) => `* ${photo.dish}`).join('\n'));
       continue;
     }

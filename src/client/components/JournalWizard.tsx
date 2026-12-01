@@ -12,6 +12,7 @@ import { preloadImages } from '../lib/art';
 import { useTheme } from '../lib/theme';
 import { riseDelay } from '../lib/motion';
 import { ThemeSurface } from './FoodBackground';
+import { PlaceFields } from './PlaceFields';
 import {
   ArrowRightIcon,
   HomeIcon,
@@ -140,7 +141,10 @@ export const JournalWizard = ({
   const [error, setError] = useState<string | null>(null);
   const [kind, setKind] = useState<JournalKind | null>(null);
   const [photos, setPhotos] = useState<JournalPhoto[]>([]);
+  // Trips: the café / restaurant, its area and a maps link.
   const [place, setPlace] = useState('');
+  const [area, setArea] = useState('');
+  const [mapLink, setMapLink] = useState('');
   const [body, setBody] = useState('');
   // Home-made and recipes with many photos: all one dish, or one per photo.
   const [oneDish, setOneDish] = useState(true);
@@ -183,7 +187,7 @@ export const JournalWizard = ({
         }))
       : photos;
   const problem = kind
-    ? journalProblem(kind, place, grouped && lead ? [lead] : photos)
+    ? journalProblem(kind, place, grouped && lead ? [lead] : photos, mapLink)
     : null;
 
   const save = async () => {
@@ -194,6 +198,8 @@ export const JournalWizard = ({
         postId: post.postId,
         kind,
         place,
+        area,
+        mapLink,
         body,
         photos: sent,
         oneDish: grouped,
@@ -368,16 +374,17 @@ export const JournalWizard = ({
               ))}
 
             {kind === 'travel' && (
-              <label className={labelClass}>
-                Place
-                <input
-                  className={inputClass}
-                  value={place}
-                  maxLength={JOURNAL_LIMITS.place}
-                  placeholder="e.g. Goa, or a café like Britto's, Baga"
-                  onChange={(e) => setPlace(e.target.value)}
-                />
-              </label>
+              <PlaceFields
+                idPrefix="trip-place"
+                place={place}
+                area={area}
+                mapLink={mapLink}
+                onChange={(patch) => {
+                  if (patch.place !== undefined) setPlace(patch.place);
+                  if (patch.area !== undefined) setArea(patch.area);
+                  if (patch.mapLink !== undefined) setMapLink(patch.mapLink);
+                }}
+              />
             )}
 
             <label className={labelClass}>

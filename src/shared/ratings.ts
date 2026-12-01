@@ -1,5 +1,6 @@
-import type { FoodCategory, FoodReview, PlaceLocation } from './api';
+import type { FoodCategory, FoodReview } from './api';
 import { cleanVibes, isValidBudget, normalizeName } from './food.ts';
+import { cleanArea, cleanMapLink } from './placeLink.ts';
 
 /**
  * Pure rules behind the server's ratings store (src/server/core/reviews.ts):
@@ -17,19 +18,6 @@ export const parseStoredJson = (value: string | undefined): unknown => {
   }
 };
 
-/** A saved place location, or undefined unless it has finite lat/lon. */
-export const parseLocation = (value: unknown): PlaceLocation | undefined => {
-  if (typeof value !== 'object' || value === null) return undefined;
-  const { address, lat, lon } = { address: '', lat: NaN, lon: NaN, ...value };
-  return typeof address === 'string' &&
-    typeof lat === 'number' &&
-    typeof lon === 'number' &&
-    Number.isFinite(lat) &&
-    Number.isFinite(lon)
-    ? { address, lat, lon }
-    : undefined;
-};
-
 /** Photo URLs from stored JSON (anything that isn't a string is dropped). */
 export const parseImages = (value: unknown): string[] =>
   Array.isArray(value)
@@ -39,7 +27,8 @@ export const parseImages = (value: unknown): string[] =>
 /**
  * A rating from its stored Redis hash, or null without an id and username.
  * Ratings saved before the 10-point scale (no `scale: '10'`) were out of 5
- * and are doubled. An invalid budget or location is left out.
+ * and are doubled. An invalid budget or location link is left out (as is
+ * the map location older ratings had).
  */
 export const parseStoredReview = (
   data: Record<string, string>
@@ -47,7 +36,8 @@ export const parseStoredReview = (
   if (!data.id || !data.username) return null;
   const rating = Number(data.rating ?? 0);
   const createdAt = Number(data.createdAt ?? 0);
-  const location = parseLocation(parseStoredJson(data.location));
+  const area = cleanArea(data.area);
+  const mapLink = cleanMapLink(data.mapLink);
   const budget = Number(data.budget);
   return {
     id: data.id,
@@ -55,7 +45,8 @@ export const parseStoredReview = (
     title: data.title ?? '',
     food: data.food ?? '',
     place: data.place ?? '',
-    ...(location ? { location } : {}),
+    ...(area ? { area } : {}),
+    ...(mapLink ? { mapLink } : {}),
     rating: data.scale === '10' ? rating : rating * 2,
     review: data.review ?? '',
     ...(isValidBudget(budget) ? { budget } : {}),

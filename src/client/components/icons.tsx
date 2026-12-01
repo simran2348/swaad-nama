@@ -58,14 +58,6 @@ export const BookIcon = ({ className = '' }: { className?: string }) => (
   </svg>
 );
 
-/** Folded map, for the "Map" tab. */
-export const MapIcon = ({ className = '' }: { className?: string }) => (
-  <svg {...strokeProps} aria-hidden className={className}>
-    <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z" />
-    <path d="M9 4v14M15 6v14" />
-  </svg>
-);
-
 /** Trophy, for the "Ratings" tab. */
 export const TrophyIcon = ({ className = '' }: { className?: string }) => (
   <svg {...strokeProps} aria-hidden className={className}>

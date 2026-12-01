@@ -1,14 +1,6 @@
 import type { ModAccess } from './modAccess';
 import type { AppMode, PaletteId } from './theme';
 
-/** A spot picked from place search; drives the map. */
-export type PlaceLocation = {
-  /** Full address line, e.g. "12 High St, London, United Kingdom". */
-  address: string;
-  lat: number;
-  lon: number;
-};
-
 export type FoodReview = {
   id: string;
   username: string;
@@ -17,7 +9,10 @@ export type FoodReview = {
   food: string;
   /** Café / restaurant name. */
   place: string;
-  location?: PlaceLocation;
+  /** The area it's in, e.g. "FC Road, Pune" (optional). */
+  area?: string;
+  /** A link to the place on a maps app, pasted by the user (optional). */
+  mapLink?: string;
   /** Out of {@link MAX_RATING} (10). */
   rating: number;
   review: string;
@@ -101,7 +96,10 @@ export type CreateReviewRequest = {
   title: string;
   food: string;
   place: string;
-  location?: PlaceLocation;
+  /** Optional; '' or left out when not given. */
+  area?: string;
+  /** Optional; left out when not given. */
+  mapLink?: string;
   rating: number;
   review: string;
   budget?: number;
@@ -117,7 +115,9 @@ export type UpdateReviewRequest = {
   food: string;
   place: string;
   /** Left out to clear it. */
-  location?: PlaceLocation;
+  area?: string;
+  /** Left out to clear it. */
+  mapLink?: string;
   rating: number;
   review: string;
   /** Left out to clear it. */
@@ -246,8 +246,12 @@ export type JournalEntry = {
   id: string;
   kind: JournalKind;
   postId: string;
-  /** Where the trip was (trips only, '' otherwise). */
+  /** Where the trip was: the café / restaurant (trips only, '' otherwise). */
   place: string;
+  /** The area it's in (trips only; left out when not given). */
+  area?: string;
+  /** A link to it on a maps app (trips only; left out when not given). */
+  mapLink?: string;
   /** Anything else you wrote. */
   body: string;
   photos: JournalPhoto[];
@@ -274,6 +278,10 @@ export type SaveJournalRequest = {
   postId: string;
   kind: JournalKind;
   place: string;
+  /** Trips: the area (optional). */
+  area?: string;
+  /** Trips: a link from a maps app (optional). */
+  mapLink?: string;
   body: string;
   photos: JournalPhoto[];
   /**
@@ -369,35 +377,17 @@ export type TrendingResponse = {
   posts: TrendingPost[];
 };
 
-/** The area a subreddit covers (a mod setting), for framing the map. */
-export type MapArea = {
+/** A place other members have rated, suggested while typing a name. */
+export type PlaceSuggestion = {
   name: string;
-  lat: number;
-  lon: number;
-  /** Zoom to use when there are no bounds (e.g. a city given as a point). */
-  zoom: number;
-  bounds: { south: number; west: number; north: number; east: number } | null;
+  /** '' when never given. */
+  area: string;
+  /** '' when never given. */
+  mapLink: string;
 };
 
-export type MapAreaResponse = {
-  area: MapArea | null;
-};
-
-/** Which service answered a place search. */
-export type PlaceSource = 'ola' | 'photon';
-
-export type PlaceSearchResponse = {
-  places: (PlaceLocation & { name: string })[];
-  /** Absent when no search ran (e.g. the query was too short). */
-  source?: PlaceSource;
-};
-
-/** The address at a spot picked on the map. */
-export type PlaceAtResponse = {
-  place: PlaceLocation & {
-    /** The nearest named place there; may be empty. */
-    name: string;
-  };
+export type PlaceSuggestionsResponse = {
+  places: PlaceSuggestion[];
 };
 
 /** The Admin overview: totals, recent days and usage. */

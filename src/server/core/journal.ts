@@ -5,12 +5,16 @@ import type {
   JournalPhoto,
 } from '../../shared/api';
 import { isJournalKind, type PlannedEntry } from '../../shared/journal';
+import { cleanArea, cleanMapLink } from '../../shared/placeLink';
+import { countPlace } from './places';
 
 const keys = {
   /** A user's journal entries: id → the entry as JSON. */
   entries: (username: string) => `user:${username}:journal`,
   /** The same entries' ids, scored by when they were added. */
   order: (username: string) => `user:${username}:journal:order`,
+  /** Set once a user's older trips are counted in the places list. */
+  placesIndexed: (username: string) => `user:${username}:journal:places:v1`,
 };
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
@@ -30,11 +34,24 @@ const parseEntry = (value: string | undefined): JournalEntry | null => {
     return null;
   }
   if (typeof data !== 'object' || data === null) return null;
-  const { id, kind, postId, place, body, photos, at, commentUrl } = {
+  const {
+    id,
+    kind,
+    postId,
+    place,
+    area,
+    mapLink,
+    body,
+    photos,
+    at,
+    commentUrl,
+  } = {
     id: '',
     kind: '',
     postId: '',
     place: '',
+    area: '',
+    mapLink: '',
     body: '',
     photos: [],
     at: 0,
@@ -42,11 +59,15 @@ const parseEntry = (value: string | undefined): JournalEntry | null => {
     ...data,
   };
   if (!isJournalKind(kind) || typeof id !== 'string' || !id) return null;
+  const cleanedArea = cleanArea(area);
+  const cleanedLink = cleanMapLink(mapLink);
   return {
     id,
     kind,
     postId: text(postId),
     place: text(place),
+    ...(cleanedArea ? { area: cleanedArea } : {}),
+    ...(cleanedLink ? { mapLink: cleanedLink } : {}),
     body: text(body),
     photos: Array.isArray(photos)
       ? photos.flatMap((p: unknown) => parsePhoto(p) ?? [])
@@ -54,6 +75,26 @@ const parseEntry = (value: string | undefined): JournalEntry | null => {
     at: typeof at === 'number' ? at : 0,
     ...(text(commentUrl) ? { commentUrl: text(commentUrl) } : {}),
   };
+};
+
+/** Takes removed trips' cafés out of the places list (one use each). */
+const uncountTrips = async (entries: readonly JournalEntry[]) => {
+  for (const entry of entries) {
+    if (entry.kind === 'travel') await countPlace(entry, -1);
+  }
+};
+
+/**
+ * Counts a user's older trips (saved before trips fed the places list) in
+ * it, once. Run when they open the app.
+ */
+export const indexJournalPlaces = async (username: string) => {
+  if (await redis.get(keys.placesIndexed(username))) return;
+  const trips = (await getJournalEntries(username)).filter(
+    (entry) => entry.kind === 'travel'
+  );
+  for (const trip of trips) await countPlace(trip, 1);
+  await redis.set(keys.placesIndexed(username), '1');
 };
 
 /** Your journal entries, newest first. */
@@ -100,6 +141,8 @@ export const saveJournalEntries = async (
       member: entry.id,
       score: entry.at,
     });
+    // Trips' cafés become suggestions for everyone.
+    if (entry.kind === 'travel') await countPlace(entry, 1);
   }
   return entries;
 };
@@ -112,17 +155,16 @@ export const removeJournalEntries = async (
   username: string,
   section: AdminJournalSection
 ): Promise<number> => {
+  const all = await getJournalEntries(username);
   if (section === 'all') {
-    const ids = await redis.zRange(keys.order(username), 0, -1, {
-      by: 'rank',
-    });
+    await uncountTrips(all);
     await redis.del(keys.entries(username), keys.order(username));
-    return ids.length;
+    return all.length;
   }
-  const ids = (await getJournalEntries(username))
-    .filter((entry) => entry.kind === section)
-    .map((entry) => entry.id);
+  const removed = all.filter((entry) => entry.kind === section);
+  const ids = removed.map((entry) => entry.id);
   if (ids.length > 0) {
+    await uncountTrips(removed);
     await redis.hDel(keys.entries(username), ids);
     await redis.zRem(keys.order(username), ids);
   }
@@ -135,6 +177,10 @@ export const removeJournalEntryIds = async (
   ids: readonly string[]
 ) => {
   if (ids.length === 0) return;
+  const removed = await redis.hMGet(keys.entries(username), [...ids]);
+  await uncountTrips(
+    removed.flatMap((value) => parseEntry(value ?? undefined) ?? [])
+  );
   await redis.hDel(keys.entries(username), [...ids]);
   await redis.zRem(keys.order(username), [...ids]);
 };

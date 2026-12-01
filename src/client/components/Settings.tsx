@@ -16,7 +16,7 @@ import {
   ArrowRightIcon,
   ListIcon,
   MailIcon,
-  MapIcon,
+  BookIcon,
   MoonIcon,
   SunIcon,
   TrophyIcon,
@@ -90,7 +90,7 @@ const FEATURES: {
 }[] = [
   { label: 'My List', text: 'Add your posts to the tier', Icon: ListIcon },
   { label: 'Ratings', text: 'Top spots for every dish', Icon: TrophyIcon },
-  { label: 'Map', text: 'Where you have eaten', Icon: MapIcon },
+  { label: 'Journal', text: 'Trips, home cooking, recipes', Icon: BookIcon },
 ];
 
 /** What the app is, set openly under the header (no box). */
