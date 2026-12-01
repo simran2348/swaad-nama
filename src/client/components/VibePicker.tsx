@@ -1,3 +1,5 @@
+import { textProblem } from '../../shared/profanity';
+import { TextWarning } from './ui';
 import { useState } from 'react';
 import {
   MAX_VIBE_LENGTH,
@@ -35,9 +37,12 @@ export const VibePicker = ({
   const toggle = (vibe: string) =>
     has(vibe) ? remove(vibe) : !full && onChange([...value, vibe]);
 
+  // Your own vibe can't have bad words or u/ and r/ mentions.
+  const typedProblem = textProblem(text);
+
   const addTyped = () => {
     const vibe = cleanVibe(text);
-    if (!vibe || full) return;
+    if (!vibe || full || typedProblem) return;
     if (!has(vibe)) onChange([...value, vibe]);
     setText('');
   };
@@ -112,12 +117,13 @@ export const VibePicker = ({
         <button
           type="button"
           onClick={addTyped}
-          disabled={full || !cleanVibe(text)}
+          disabled={full || !cleanVibe(text) || typedProblem !== null}
           className="shrink-0 rounded-lg bg-cta px-4 text-sm font-bold text-cta-ink cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
         >
           Add
         </button>
       </div>
+      <TextWarning text={text} />
       <p className="text-xs text-muted">
         {value.length}/{MAX_VIBES} picked
       </p>

@@ -110,6 +110,14 @@ attributed to them and can be reported. The save screen says so before they
 save. If that comment is deleted or removed by a moderator, the rating or
 entry is removed from the app too.
 
+**What members can type.** Ratings and journal entries can't contain words
+from the app's blocked-words list (English, Hindi and Hinglish), checked as
+whole words, including disguised spellings like "sh1t" or "f.u.c.k". They
+also can't mention users or subreddits (`u/…`, `r/…`). A warning shows
+under the box and Save stays disabled until it's fixed; the server checks
+again before saving. Search boxes and the Admin tab's username fields
+aren't checked. The list is in `src/shared/profanity.ts`.
+
 See the [Privacy Policy](PRIVACY.md) and [Terms & Conditions](TERMS.md).
 
 ## For developers
@@ -144,6 +152,7 @@ so they can be tested on their own; the server and client call them.
 | `posts.test.ts`        | Reddit post links and photos, Trending (3/5/7-day windows and ranking)                               |
 | `placeLink.test.ts`    | Which location links are accepted (maps apps only) and cleaning up the area                          |
 | `placeSuggest.test.ts` | Place suggestions: 3 letters first, at most 5, and how a place's details update                      |
+| `profanity.test.ts`    | Blocked words (whole words, disguised spellings, no false hits like "Assam") and u/ / r/ mentions    |
 | `modAccess.test.ts`    | Which mod permissions unlock the Admin tab and its tools                                             |
 | `journal.test.ts`      | Turning posts into journal entries (trips, home-made, recipes)                                       |
 | `comments.test.ts`     | The Reddit comments posted for ratings and journal entries, and splitting long ones                  |

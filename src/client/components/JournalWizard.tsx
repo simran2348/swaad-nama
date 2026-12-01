@@ -6,7 +6,11 @@ import type {
   JournalKind,
   JournalPhoto,
 } from '../../shared/api';
-import { JOURNAL_LIMITS, journalProblem } from '../../shared/journal';
+import {
+  JOURNAL_LIMITS,
+  journalProblem,
+  journalTextProblem,
+} from '../../shared/journal';
 import { importPost, saveJournal } from '../lib/api';
 import { preloadImages } from '../lib/art';
 import { useTheme } from '../lib/theme';
@@ -27,6 +31,7 @@ import {
   LoadingState,
   ScreenHeader,
   Spinner,
+  TextWarning,
 } from './ui';
 
 const KINDS: readonly {
@@ -186,8 +191,15 @@ export const JournalWizard = ({
           recipe: lead.recipe,
         }))
       : photos;
+  const shownPhotos = grouped && lead ? [lead] : photos;
   const problem = kind
-    ? journalProblem(kind, place, grouped && lead ? [lead] : photos, mapLink)
+    ? (journalProblem(kind, place, shownPhotos, mapLink) ??
+      journalTextProblem({
+        place: kind === 'travel' ? place : '',
+        area: kind === 'travel' ? area : '',
+        body,
+        photos: shownPhotos,
+      }))
     : null;
 
   const save = async () => {
@@ -309,6 +321,7 @@ export const JournalWizard = ({
                     placeholder="e.g. Paneer butter masala"
                     onChange={(e) => updatePhoto(0, { dish: e.target.value })}
                   />
+                  <TextWarning text={lead.dish} />
                 </label>
                 <label className={labelClass}>
                   <span>Recipe {kind === 'home' && <Optional />}</span>
@@ -319,6 +332,7 @@ export const JournalWizard = ({
                     placeholder="Ingredients and steps…"
                     onChange={(e) => updatePhoto(0, { recipe: e.target.value })}
                   />
+                  <TextWarning text={lead.recipe} />
                 </label>
               </section>
             ) : null}
@@ -355,6 +369,7 @@ export const JournalWizard = ({
                       placeholder="e.g. Misal pav"
                       onChange={(e) => updatePhoto(i, { dish: e.target.value })}
                     />
+                    <TextWarning text={photo.dish} />
                   </label>
                   {kind !== 'travel' && (
                     <label className={labelClass}>
@@ -368,6 +383,7 @@ export const JournalWizard = ({
                           updatePhoto(i, { recipe: e.target.value })
                         }
                       />
+                      <TextWarning text={photo.recipe} />
                     </label>
                   )}
                 </section>
@@ -398,6 +414,7 @@ export const JournalWizard = ({
                 placeholder="Anything else you want to remember"
                 onChange={(e) => setBody(e.target.value)}
               />
+              <TextWarning text={body} />
             </label>
           </main>
 

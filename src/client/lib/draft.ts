@@ -4,6 +4,7 @@ import type {
 } from '../../shared/api';
 import { isValidRating } from '../../shared/food';
 import { cleanMapLink } from '../../shared/placeLink';
+import { ratingTextProblem } from '../../shared/profanity';
 import type { ReviewDraft } from '../components/ReviewFields';
 
 export const emptyDraft = (): ReviewDraft => ({
@@ -19,16 +20,33 @@ export const emptyDraft = (): ReviewDraft => ({
 });
 
 /**
- * Food category, place and rating are required; the rest is optional (a
- * location link, if given, must be from a maps app).
+ * What stops a draft being saved, or null when it's ready. Food category,
+ * place and rating are required; a location link, if given, must be from a
+ * maps app; no typed text may have bad words or u/ and r/ mentions. The
+ * title is skipped when it isn't shown (taken from the post).
  */
-export const isDraftComplete = (draft: ReviewDraft) =>
-  Boolean(
-    draft.food.trim() &&
-    draft.place.trim() &&
-    isValidRating(draft.rating) &&
-    (!draft.mapLink.trim() || cleanMapLink(draft.mapLink))
-  );
+export const draftProblem = (
+  draft: ReviewDraft,
+  checkTitle = true
+): string | null => {
+  if (
+    !draft.food.trim() ||
+    !draft.place.trim() ||
+    !isValidRating(draft.rating)
+  ) {
+    return 'Add a food category, café and rating to continue.';
+  }
+  if (draft.mapLink.trim() && !cleanMapLink(draft.mapLink)) {
+    return 'The location link must be from a maps app, like Google Maps.';
+  }
+  return ratingTextProblem({
+    ...draft,
+    title: checkTitle ? draft.title : '',
+  });
+};
+
+export const isDraftComplete = (draft: ReviewDraft, checkTitle = true) =>
+  draftProblem(draft, checkTitle) === null;
 
 /** Rate an existing post. */
 export const draftToRequest = (

@@ -5,6 +5,7 @@ import type {
   SaveJournalRequest,
 } from './api';
 import { cleanArea, cleanMapLink } from './placeLink.ts';
+import { fieldsProblem } from './profanity.ts';
 
 export const JOURNAL_LIMITS = {
   dish: 60,
@@ -51,6 +52,27 @@ export const journalProblem = (
   }
   return null;
 };
+
+/**
+ * The first problem in a journal entry's typed text (bad words, or u/ and
+ * r/ mentions), or null. The location link isn't checked: it can only be a
+ * maps app link.
+ */
+export const journalTextProblem = (entry: {
+  place: string;
+  area: string;
+  body: string;
+  photos: readonly Pick<JournalPhoto, 'dish' | 'recipe'>[];
+}): string | null =>
+  fieldsProblem([
+    ['Café / restaurant name', entry.place],
+    ['Area', entry.area],
+    ...entry.photos.flatMap((photo): [string, string][] => [
+      ['Dish name', photo.dish],
+      ['Recipe', photo.recipe],
+    ]),
+    ['Notes', entry.body],
+  ]);
 
 export type PlannedEntry = Omit<JournalEntry, 'id' | 'at'>;
 
@@ -112,6 +134,14 @@ export const planJournalEntries = (
   const body = String(request.body ?? '')
     .trim()
     .slice(0, JOURNAL_LIMITS.body);
+  const textProblem = journalTextProblem({
+    place,
+    area:
+      kind === 'travel' && typeof request.area === 'string' ? request.area : '',
+    body,
+    photos,
+  });
+  if (textProblem) return { ok: false, message: textProblem };
 
   if (kind === 'travel') {
     const area = cleanArea(request.area);

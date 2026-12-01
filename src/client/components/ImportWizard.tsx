@@ -3,7 +3,12 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ImportPostResponse } from '../../shared/api';
 import { createReview, importPost } from '../lib/api';
-import { draftToRequest, emptyDraft, isDraftComplete } from '../lib/draft';
+import {
+  draftProblem,
+  draftToRequest,
+  emptyDraft,
+  isDraftComplete,
+} from '../lib/draft';
 import { useTheme } from '../lib/theme';
 import { Carousel } from './Carousel';
 import { ratingJourney } from '../lib/track';
@@ -210,7 +215,7 @@ export const ImportWizard = ({
               {step > 0 ? 'Back' : 'Cancel'}
             </button>
             <button
-              disabled={!isDraftComplete(item.draft) || submitting}
+              disabled={!isDraftComplete(item.draft, false) || submitting}
               onClick={() => {
                 if (isLast) return void submit();
                 ratingJourney.progress(step + 1, items.length);
@@ -231,9 +236,9 @@ export const ImportWizard = ({
               )}
             </button>
           </div>
-          {!isDraftComplete(item.draft) ? (
+          {!isDraftComplete(item.draft, false) ? (
             <p className="bg-surface px-4 pb-3 text-center text-xs text-muted">
-              Add a food category, café and rating to continue.
+              {draftProblem(item.draft, false)}
             </p>
           ) : (
             <CommentNote className="bg-surface px-4 pb-3" />

@@ -1,6 +1,7 @@
 import { suggestFoods } from '../../shared/food';
 import { BudgetInput } from './BudgetInput';
 import { PlaceFields } from './PlaceFields';
+import { TextWarning } from './ui';
 import { RatingInput } from './RatingInput';
 import { VibePicker } from './VibePicker';
 
@@ -53,6 +54,7 @@ export const ReviewFields = ({
             placeholder="e.g. Best ramen in town"
             onChange={(e) => onChange({ title: e.target.value })}
           />
+          <TextWarning text={draft.title} />
         </label>
       )}
 
@@ -66,6 +68,7 @@ export const ReviewFields = ({
           placeholder="e.g. Ramen, Biryani, Pizza"
           onChange={(e) => onChange({ food: e.target.value })}
         />
+        <TextWarning text={draft.food} />
         {suggestions.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-normal text-muted">
@@ -135,6 +138,7 @@ export const ReviewFields = ({
           placeholder="What made it good (or bad)?"
           onChange={(e) => onChange({ review: e.target.value })}
         />
+        <TextWarning text={draft.review} />
       </label>
     </>
   );

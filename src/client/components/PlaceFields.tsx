@@ -3,6 +3,7 @@ import type { PlaceSuggestion } from '../../shared/api';
 import { cleanMapLink, PLACE_LIMITS } from '../../shared/placeLink';
 import { canSuggestPlaces } from '../../shared/placeSuggest';
 import { suggestPlaces } from '../lib/api';
+import { TextWarning } from './ui';
 
 const inputClass =
   'w-full rounded-lg border border-line bg-field px-3 py-2 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-cta';
@@ -65,6 +66,7 @@ export const PlaceFields = ({
           placeholder="e.g. Vaishali"
           onChange={(e) => onChange({ place: e.target.value })}
         />
+        <TextWarning text={place} />
         {placeSuggestions.length > 0 && (
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-normal text-muted">Suggestions:</span>
@@ -106,6 +108,7 @@ export const PlaceFields = ({
           placeholder="e.g. FC Road, Pune"
           onChange={(e) => onChange({ area: e.target.value })}
         />
+        <TextWarning text={area} />
       </label>
 
       <label className={labelClass}>

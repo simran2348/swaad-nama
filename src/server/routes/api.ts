@@ -53,6 +53,7 @@ import { isAppMode, isPaletteId } from '../../shared/theme';
 import { cleanVibes, isValidBudget, isValidRating } from '../../shared/food';
 import { cleanArea, cleanMapLink } from '../../shared/placeLink';
 import { canSuggestPlaces, suggestPlaces } from '../../shared/placeSuggest';
+import { ratingTextProblem } from '../../shared/profanity';
 import { journalComments, ratingComment } from '../../shared/comments';
 import { commentAsUser, linkComments } from '../core/userComments';
 import {
@@ -897,6 +898,17 @@ api.post('/reviews', async (c) => {
         409
       );
     }
+    // No bad words or u/ mentions (a title kept from the post isn't checked).
+    const textProblem = ratingTextProblem({
+      ...fields.value,
+      title: fields.value.title === source.title ? '' : fields.value.title,
+    });
+    if (textProblem) {
+      return c.json<ErrorResponse>(
+        { status: 'error', message: textProblem },
+        400
+      );
+    }
     // Posted as the user first, so nothing is saved without its comment.
     const comment = await commentAsUser(source.postId, [
       ratingComment(fields.value),
@@ -939,9 +951,20 @@ api.put('/reviews/:id', async (c) => {
         404
       );
     }
+    const edit = fields.value;
+    // No bad words or u/ mentions (an unchanged title isn't checked).
+    const textProblem = ratingTextProblem({
+      ...edit,
+      title: edit.title === review.title ? '' : edit.title,
+    });
+    if (textProblem) {
+      return c.json<ErrorResponse>(
+        { status: 'error', message: textProblem },
+        400
+      );
+    }
     // The edit goes on Reddit too, as a new comment (the app can't edit the
     // user's own comment).
-    const edit = fields.value;
     const changed = ratingComment(edit) !== ratingComment(review);
     let commentUrl = review.commentUrl;
     if (changed && review.postId) {

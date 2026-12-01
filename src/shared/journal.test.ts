@@ -158,3 +158,25 @@ test('a trip keeps its area and maps link; other links are refused', () => {
   assert.ok(plain.ok);
   assert.equal('area' in (plain.entries[0] ?? {}), false);
 });
+
+test('bad words and u/ mentions are refused', () => {
+  const rude = planJournalEntries(
+    { kind: 'home', photos: [photo('a', 'Dal')], body: 'shit day' },
+    'p1',
+    ['a']
+  );
+  assert.deepEqual(rude, {
+    ok: false,
+    message: 'Notes: Please remove inappropriate words.',
+  });
+  const mention = planJournalEntries(
+    {
+      kind: 'travel',
+      place: 'Cafe by u/someone',
+      photos: [photo('a', 'Dal')],
+    },
+    'p1',
+    ['a']
+  );
+  assert.equal(mention.ok, false);
+});

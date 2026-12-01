@@ -1,3 +1,4 @@
+import { textProblem } from '../../shared/profanity';
 import { useTookLong } from '../lib/useTookLong';
 import { useState, type ReactNode } from 'react';
 import { FALLBACK_AVATAR_URL } from '../lib/art';
@@ -108,3 +109,19 @@ export const CommentNote = ({ className = '' }: { className?: string }) => (
     Saving also posts this as a comment from you on your Reddit post.
   </p>
 );
+
+/**
+ * A warning under a text box when what's typed has a bad word or a u/ or
+ * r/ mention (saving stays disabled until it's fixed).
+ */
+export const TextWarning = ({ text }: { text: string }) => {
+  const problem = textProblem(text);
+  return problem ? (
+    <span
+      role="alert"
+      className="text-xs font-semibold text-rose-600 dark:text-rose-400"
+    >
+      {problem}
+    </span>
+  ) : null;
+};
