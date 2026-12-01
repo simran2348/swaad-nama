@@ -966,6 +966,18 @@ api.put('/reviews/:id', async (c) => {
     // The edit goes on Reddit too, as a new comment (the app can't edit the
     // user's own comment).
     const changed = ratingComment(edit) !== ratingComment(review);
+    // Text is only saved with its comment: a very old rating with no post
+    // to comment on can't have its text changed.
+    if (changed && !review.postId) {
+      return c.json<ErrorResponse>(
+        {
+          status: 'error',
+          message:
+            "This rating isn't linked to a Reddit post, so it can't be edited. Delete it and rate the post again.",
+        },
+        400
+      );
+    }
     let commentUrl = review.commentUrl;
     if (changed && review.postId) {
       const comment = await commentAsUser(review.postId, [

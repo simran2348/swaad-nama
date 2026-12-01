@@ -24,7 +24,7 @@ import type {
  * Comment out the entries (leave the list empty) before publishing.
  */
 const TEST_IMPORT_SUBREDDITS: string[] = [
-  '', // ⚠️ TESTING ONLY: empty this list before publishing
+  // ⚠️ TESTING ONLY: add dev subreddits here; keep empty when publishing
 ];
 
 /**

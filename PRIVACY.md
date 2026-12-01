@@ -22,6 +22,9 @@ subreddit the app is installed in:
 - **Your journal:** the posts you add to it, with the dish names, places
   (for trips, also the area and a location link if you add them), recipes
   and notes you type.
+- **Favourites:** the dishes and people you add to your favourites. People
+  you add see you in their Fans list, and anyone can see how many fans and
+  favourites a member has.
 - **Your preferences:** your chosen colour theme and light or dark mode.
 - **Usage counts:** which days you opened the app, the day you first used
   it, and how many ratings you've made. These power the "Recently rated" and
