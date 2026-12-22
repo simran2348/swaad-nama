@@ -19,7 +19,7 @@
   "permissions": {
     "reddit": {
       "enable": true,
-      "asUser": ["SUBMIT_COMMENT"]
+      "asUser": ["SUBMIT_COMMENT", "SUBSCRIBE_TO_SUBREDDIT"]
     },
     "journeys": true
   },
@@ -39,7 +39,7 @@
       "appStatus": {
         "type": "select",
         "label": "App status",
-        "helpText": "Open: everyone can use SwaadNama. Closed: members see \"Coming Soon\" on the post (the app admin can still use it, for testing).",
+        "helpText": "Open: everyone can use SwaadNama. Closed: members see \"Coming Soon\" on the post (moderators can still use it, for testing). Join still works.",
         "options": [
           {
             "label": "Open",

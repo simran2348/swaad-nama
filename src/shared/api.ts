@@ -63,6 +63,15 @@ export type ProfileResponse = {
   theme: PaletteId | null;
   /** False while a mod has set "App status" to Closed (mods excepted). */
   canUse: boolean;
+  /** Without the r/ in front, for the Join button. */
+  subredditName: string;
+  /** This user joined through the app's Join button. */
+  joined: boolean;
+};
+
+/** The reply to a successful join. */
+export type JoinResponse = {
+  joined: true;
 };
 
 export type InitResponse = {

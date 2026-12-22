@@ -26,6 +26,9 @@ subreddit the app is installed in:
   you add see you in their Fans list, and anyone can see how many fans and
   favourites a member has.
 - **Your preferences:** your chosen colour theme and light or dark mode.
+- **Joining:** if you tap **Join** on the post, the app subscribes you to
+  the subreddit and remembers your username, so the post shows "Joined" for
+  you. It never joins without your tap.
 - **Usage counts:** which days you opened the app, the day you first used
   it, and how many ratings you've made. These power the "Recently rated" and
   "Top raters" lists and simple usage statistics that the subreddit's

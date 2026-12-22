@@ -1,4 +1,5 @@
 import type {
+  JoinResponse,
   AdminDeletePostsResponse,
   AdminResetRatingsResponse,
   AdminJournalSection,
@@ -51,6 +52,10 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
 export const fetchProfile = () => request<ProfileResponse>('/api/profile');
 
 export const fetchInit = () => request<InitResponse>('/api/init');
+
+/** Joins the subreddit as the current user (only ever on a tap). */
+export const joinSubreddit = () =>
+  request<JoinResponse>('/api/join', { method: 'POST' });
 
 export const fetchUserReviews = (username: string) =>
   request<UserReviewsResponse>(

@@ -21,6 +21,7 @@ import type {
   PostDetailResponse,
   UpdateReviewRequest,
   ErrorResponse,
+  JoinResponse,
   ImportPostResponse,
   MyPostsResponse,
   InitResponse,
@@ -40,6 +41,7 @@ import type {
 } from '../../shared/api';
 import { canUseApp } from '../../shared/access';
 import { getAppStatus } from '../core/access';
+import { hasJoined, markJoined } from '../core/joins';
 import { isTrackEvent } from '../../shared/stats';
 import {
   backfillRater,
@@ -148,10 +150,12 @@ const currentUserCanUse = async () => {
 };
 
 // While the app is Closed, only this subreddit's mods can use it. The splash (/profile)
-// and /init still answer, so they can show "Coming Soon".
+// and /init still answer, so they can show "Coming Soon", and Join still works.
 api.use('*', async (c, next) => {
   const path = c.req.path.replace(/^\/api/, '');
-  if (path === '/profile' || path === '/init') return next();
+  if (path === '/profile' || path === '/init' || path === '/join') {
+    return next();
+  }
   if (await currentUserCanUse()) return next();
   return c.json<ErrorResponse>(
     { status: 'error', message: 'SwaadNama is coming soon.' },
@@ -162,17 +166,20 @@ api.use('*', async (c, next) => {
 api.get('/profile', async (c) => {
   try {
     const username = (await reddit.getCurrentUsername()) ?? null;
-    const [avatarUrl, theme] = await Promise.all([
+    const [avatarUrl, theme, joined] = await Promise.all([
       username
         ? reddit.getSnoovatarUrl(username).catch(() => undefined)
         : Promise.resolve(undefined),
       username ? getUserTheme(username) : Promise.resolve(null),
+      username ? hasJoined(username).catch(() => false) : false,
     ]);
     return c.json<ProfileResponse>({
       username,
       avatarUrl: avatarUrl ?? null,
       theme,
       canUse: await currentUserCanUse(),
+      subredditName: context.subredditName,
+      joined,
     });
   } catch (error) {
     console.error('API profile error:', error);
@@ -181,6 +188,31 @@ api.get('/profile', async (c) => {
       500
     );
   }
+});
+
+/** Joins the subreddit as the person who tapped Join, never on its own. */
+api.post('/join', async (c) => {
+  const username = await reddit.getCurrentUsername();
+  if (!username) {
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'Log in to join.' },
+      401
+    );
+  }
+  try {
+    await reddit.subscribeToCurrentSubreddit();
+  } catch (error) {
+    console.error(`Join failed: ${errorMessage(error)}`);
+    return c.json<ErrorResponse>(
+      { status: 'error', message: "Couldn't join for you." },
+      502
+    );
+  }
+  // They're in either way; this only keeps the Joined badge for next time.
+  await markJoined(username).catch((error: unknown) => {
+    console.error(`Joined, but couldn't remember it: ${errorMessage(error)}`);
+  });
+  return c.json<JoinResponse>({ joined: true });
 });
 
 api.get('/init', async (c) => {

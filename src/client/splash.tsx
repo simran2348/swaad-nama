@@ -1,11 +1,12 @@
 import './index.css';
 
-import { requestExpandedMode } from '@devvit/web/client';
+import { context, requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ProfileResponse } from '../shared/api';
 import { FoodBackground } from './components/FoodBackground';
 import { FoodLoader } from './components/FoodLoader';
+import { JoinButton } from './components/JoinButton';
 import { CloseIcon, CogIcon } from './components/icons';
 import { PalettePicker } from './components/PalettePicker';
 import { Avatar } from './components/ui';
@@ -99,6 +100,8 @@ export const Splash = () => {
           avatarUrl: null,
           theme: null,
           canUse: true,
+          subredditName: context.subredditName,
+          joined: false,
         });
       });
   }, []);
@@ -127,14 +130,16 @@ export const Splash = () => {
       </button>
       {/* Never scrolls: inline posts must let the feed scroll past them
           (Reddit's scroll-trap rule). Short screens shrink it to fit. */}
-      <main className="flex h-full flex-col items-center justify-center gap-3 overflow-hidden px-6 py-5 text-center [@media(max-height:460px)]:gap-2 [@media(max-height:460px)]:py-3 [@media(max-height:360px)]:gap-1.5 [@media(max-height:360px)]:py-2">
-        <div className="flex flex-col items-center">
+      <main className="flex h-full flex-col items-center justify-center gap-3 overflow-hidden px-4 py-5 text-center sm:px-6 [@media(max-height:460px)]:gap-2 [@media(max-height:460px)]:py-3 [@media(max-height:360px)]:gap-1.5 [@media(max-height:360px)]:py-2">
+        {/* Sits a little higher than the rest of the column. */}
+        <div className="relative -top-3 flex flex-col items-center [@media(max-height:460px)]:-top-1.5">
           <h1>
-            <BrandLogo className="h-auto w-56 [@media(max-height:460px)]:w-44 [@media(max-height:360px)]:w-36" />
+            <BrandLogo className="h-auto w-48 [@media(max-height:460px)]:w-40 [@media(max-height:360px)]:w-32" />
           </h1>
           <BrandTagline className="mt-1" />
         </div>
-        <div className="relative px-7">
+        {/* Very short screens drop the avatar to fit the member card. */}
+        <div className="relative px-7 [@media(max-height:360px)]:hidden">
           {/* Soft glow that stands out from the theme's background. */}
           <span
             aria-hidden
@@ -144,28 +149,50 @@ export const Splash = () => {
           <Avatar
             url={profile?.avatarUrl ?? null}
             username={profile?.username ?? null}
-            className="relative h-24 [@media(max-height:460px)]:h-20 [@media(max-height:360px)]:h-14"
+            className="relative h-20 [@media(max-height:460px)]:h-14"
           />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <h2 className="text-xl font-extrabold text-ink">
-            {profile?.username
-              ? `Hey u/${profile.username}!`
-              : 'Welcome, foodie!'}
-          </h2>
-          <p className="max-w-sm text-[15px] leading-snug font-semibold text-ink/85 [@media(max-height:360px)]:text-[13px]">
-            Rate the spots you eat at, build your own tier list for every dish,
-            and peek at other foodies' favourites.
-          </p>
+        <h2 className="text-xl font-extrabold text-ink [@media(max-height:360px)]:text-lg">
+          {profile?.username
+            ? `Hey u/${profile.username}!`
+            : 'Welcome, foodie!'}
+        </h2>
+        <p className="liquid-glass w-full max-w-[26rem] rounded-2xl px-4 py-2.5 text-[15px] leading-snug font-semibold text-ink [@media(max-height:360px)]:py-2 [@media(max-height:360px)]:text-[13px]">
+          <span
+            aria-hidden
+            className="mr-0.5 align-[-0.4em] font-serif text-[2.1em] leading-[0] font-black text-cta"
+          >
+            “
+          </span>
+          <span className="font-extrabold text-ink">Swaad</span>
+          <span className="font-extrabold text-cta">Nama</span> is where foodies
+          rate the spots they eat at, rank every dish into tiers and keep a
+          journal of food trips and recipes.{' '}
+          <span className="font-extrabold whitespace-nowrap">
+            Join us for more!
+          </span>
+          <span
+            aria-hidden
+            className="ml-0.5 align-[-0.4em] font-serif text-[2.1em] leading-[0] font-black text-cta"
+          >
+            ”
+          </span>
+        </p>
+        <div className="flex w-full max-w-[26rem] gap-2.5">
+          <JoinButton
+            name={profile?.subredditName ?? context.subredditName}
+            loggedIn={Boolean(profile?.username)}
+            joined={profile?.joined ?? false}
+          />
+          {/* "App status" set to Closed: members see Coming Soon. */}
+          <button
+            onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
+            disabled={comingSoon}
+            className={`h-11 w-28 shrink-0 rounded-full bg-cta font-bold whitespace-nowrap ${comingSoon ? 'px-2 text-sm' : 'px-4 text-base'} text-cta-ink shadow-lg cursor-pointer hover:brightness-95 transition disabled:cursor-default disabled:opacity-70 disabled:shadow-none disabled:hover:brightness-100 [@media(max-height:360px)]:h-10 sm:w-36`}
+          >
+            {comingSoon ? 'Coming Soon' : 'Explore'}
+          </button>
         </div>
-        {/* "App status" set to Closed: members see Coming Soon. */}
-        <button
-          onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
-          disabled={comingSoon}
-          className="w-full max-w-[15rem] rounded-full bg-cta px-6 py-2.5 text-base font-bold text-cta-ink shadow-lg cursor-pointer hover:brightness-95 transition disabled:cursor-default disabled:opacity-70 disabled:shadow-none disabled:hover:brightness-100"
-        >
-          {comingSoon ? 'Coming Soon' : 'Explore'}
-        </button>
       </main>
       {picking && (
         <div

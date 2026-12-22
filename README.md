@@ -35,6 +35,9 @@ Reddit posts are never changed.
   favourites.
 - **Settings**: light or dark mode, how tiers work, and a link to message the
   subreddit's moderators with feedback.
+- **Join from the post**: the post in the feed has a short note on what
+  SwaadNama does and a **Join** button next to Explore. Join subscribes the
+  member to the subreddit, and only when they tap it.
 
 You can edit or delete any of your own ratings at any time.
 
@@ -45,7 +48,7 @@ You can edit or delete any of your own ratings at any time.
 3. Optional: set **App status** to **Closed** in the app's settings to show
    "Coming Soon" to members while you get ready. The subreddit's moderators
    can still use it to try it out. Set it back to **Open** to let everyone
-   in. Open is the default.
+   in. Open is the default. Join still works while the app is Closed.
 
 ## Places
 
@@ -102,7 +105,12 @@ personal data.
 
 The app stores ratings, journal entries, favourites, a user's colour theme
 and light/dark choice, and simple usage counts in Reddit's storage for the
-app. The app sends nothing outside Reddit.
+app. It also keeps the usernames of members who joined through the app's
+Join button (so the post shows "Joined" for them). The app sends nothing outside Reddit.
+
+**Join.** The Join button subscribes the member to the subreddit as
+themselves, using Reddit's `SUBSCRIBE_TO_SUBREDDIT` permission. It only
+happens when they tap it, never on its own.
 
 When a member saves a rating or a journal entry, the text they typed is also
 posted as a Reddit comment **from their account** on their own post, so it's
@@ -173,7 +181,7 @@ src/
     index.ts       Hono server entry
     routes/        api.ts (app API), menu.ts, triggers.ts, telemetry.ts
     core/          Redis and Reddit work: reviews, journal, external (Reddit posts),
-                   userComments, modAccess, stats, admin, ...
+                   userComments, modAccess, joins, stats, admin, ...
   shared/          Types (api.ts) and the pure, unit-tested rules (*.test.ts beside them)
 devvit.json        App config: entry points, settings, menu, triggers, permissions
 ```
