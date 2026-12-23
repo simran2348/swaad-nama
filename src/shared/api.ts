@@ -65,7 +65,10 @@ export type ProfileResponse = {
   canUse: boolean;
   /** Without the r/ in front, for the Join button. */
   subredditName: string;
-  /** This user joined through the app's Join button. */
+  /**
+   * This user once joined through the app's Join button, so the post shows
+   * "See top posts" instead (even if they've since left the subreddit).
+   */
   joined: boolean;
 };
 

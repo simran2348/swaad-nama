@@ -37,7 +37,8 @@ Reddit posts are never changed.
   subreddit's moderators with feedback.
 - **Join from the post**: the post in the feed has a short note on what
   SwaadNama does and a **Join** button next to Explore. Join subscribes the
-  member to the subreddit, and only when they tap it.
+  member to the subreddit, and only when they tap it; the button then opens
+  the subreddit's top posts of the week.
 
 You can edit or delete any of your own ratings at any time.
 
@@ -106,11 +107,14 @@ personal data.
 The app stores ratings, journal entries, favourites, a user's colour theme
 and light/dark choice, and simple usage counts in Reddit's storage for the
 app. It also keeps the usernames of members who joined through the app's
-Join button (so the post shows "Joined" for them). The app sends nothing outside Reddit.
+Join button. The app sends nothing outside Reddit.
 
 **Join.** The Join button subscribes the member to the subreddit as
 themselves, using Reddit's `SUBSCRIBE_TO_SUBREDDIT` permission. It only
-happens when they tap it, never on its own.
+happens when they tap it, never on its own. After a successful join the
+app remembers the member's username and shows them **See top posts** (the
+subreddit's top posts of the week) instead of Join from then on, even if
+they later leave the subreddit: Reddit doesn't tell apps who is a member.
 
 When a member saves a rating or a journal entry, the text they typed is also
 posted as a Reddit comment **from their account** on their own post, so it's

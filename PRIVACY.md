@@ -26,9 +26,6 @@ subreddit the app is installed in:
   you add see you in their Fans list, and anyone can see how many fans and
   favourites a member has.
 - **Your preferences:** your chosen colour theme and light or dark mode.
-- **Joining:** if you tap **Join** on the post, the app subscribes you to
-  the subreddit and remembers your username, so the post shows "Joined" for
-  you. It never joins without your tap.
 - **Usage counts:** which days you opened the app, the day you first used
   it, and how many ratings you've made. These power the "Recently rated" and
   "Top raters" lists and simple usage statistics that the subreddit's
@@ -37,6 +34,11 @@ subreddit the app is installed in:
 
 Your ratings, username and avatar are visible to other members of the
 subreddit inside the app.
+
+If you tap **Join** on the post, the app subscribes you to the subreddit
+from your account. It never joins without your tap. After you join, it
+remembers your username so the post shows "See top posts" for you instead
+of Join.
 
 We don't collect your email address, real name, precise device location,
 or any data from outside the subreddit.

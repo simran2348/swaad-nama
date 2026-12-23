@@ -208,7 +208,7 @@ api.post('/join', async (c) => {
       502
     );
   }
-  // They're in either way; this only keeps the Joined badge for next time.
+  // They're in either way; this only keeps "See top posts" for next time.
   await markJoined(username).catch((error: unknown) => {
     console.error(`Joined, but couldn't remember it: ${errorMessage(error)}`);
   });
